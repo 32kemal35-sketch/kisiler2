@@ -5,6 +5,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Fix XML Namespace
+        run: |
+          sed -i 's|http://android.com|http://android.com|g' app/src/main/AndroidManifest.xml
+          sed -i 's|http://android.com|http://android.com|g' app/src/main/res/drawable/ic_launcher.xml
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
