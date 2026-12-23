@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Kişiler</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: Roboto, sans-serif; user-select: none; }
+  body { background-color: #F2F4F8; color: #111111; padding-bottom: 110px; }
+  header {
+    position: sticky; top: 0; z-index: 10; background: #FFFFFF; padding: 16px 20px;
+    border-bottom: 2px solid #E0E0E0; display: flex; justify-content: space-between; align-items: center;
+  }
+  header h1 { font-size: 30px; font-weight: 800; color: #1A73E8; }
+  #admin-badge { display: none; background: #D32F2F; color: #FFFFFF; padding: 8px 14px; border-radius: 10px; font-size: 16px; font-weight: bold; }
+  .admin-bar { display: none; padding: 12px 16px 0; gap: 10px; flex-direction: column; }
+  body.edit-mode .admin-bar { display: flex; }
+  .btn-sync { width: 100%; padding: 16px; background: #1A73E8; color: #FFFFFF; border: none; border-radius: 14px; font-size: 20px; font-weight: bold; }
+
+  .contact-list { display: flex; flex-direction: column; gap: 24px; padding: 16px; }
+  .contact-card { background: #FFFFFF; border-radius: 24px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.12); border: 3px solid #1A73E8; }
+  .contact-card img { width: 100%; height: 320px; object-fit: cover; display: block; background: #E8F0FE; }
+  .card-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+  .contact-name { font-size: 34px; font-weight: 800; color: #000000; text-align: center; }
+  .btn-direct-call {
+    display: block; width: 100%; padding: 20px; background: #00C853; color: #FFFFFF;
+    font-size: 28px; font-weight: 800; text-align: center; border: none; border-radius: 16px;
+  }
+  .edit-actions { display: none; flex-direction: column; gap: 10px; margin-top: 8px; }
+  body.edit-mode .edit-actions { display: flex; }
+  .btn-photo-change { width: 100%; padding: 14px; background: #E8F0FE; color: #1A73E8; border: 2px solid #1A73E8; border-radius: 12px; font-size: 20px; font-weight: bold; text-align: center; }
+  .btn-del-hidden { width: 100%; padding: 14px; background: #FFEBEE; color: #D32F2F; border: 2px solid #D32F2F; border-radius: 12px; font-size: 20px; font-weight: bold; }
+
+  body.edit-mode .fab-add { display: flex; }
+  .fab-add {
+    position: fixed; bottom: 25px; right: 25px; width: 72px; height: 72px; border-radius: 50%;
+    background: #1A73E8; color: #FFFFFF; font-size: 42px; border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    display: none; align-items: center; justify-content: center; z-index: 20;
+  }
+  .overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #FFFFFF; z-index: 50; flex-direction: column; padding: 20px; overflow-y: auto; }
+  .btn { width: 100%; padding: 20px; font-size: 26px; font-weight: bold; border: none; border-radius: 16px; margin-bottom: 12px; }
+  .btn-call { background: #00C853; color: #FFFFFF; }
+  .btn-back { background: #E0E0E0; color: #111111; }
+  .form-group { margin-bottom: 18px; }
+  .form-group label { display: block; font-size: 22px; font-weight: bold; margin-bottom: 8px; }
+  .form-group input[type="text"], .form-group input[type="tel"] { width: 100%; padding: 16px; font-size: 24px; border: 2px solid #1A73E8; border-radius: 12px; user-select: text; }
+  .file-label { display: block; padding: 20px; background: #E8F0FE; color: #1A73E8; border: 2px dashed #1A73E8; border-radius: 12px; text-align: center; font-size: 22px; font-weight: bold; }
+</style>
+</head>
+<body>
+  <header id="header-bar">
+    <h1>Kişiler</h1>
+    <span id="admin-badge" onclick="toggleEditMode(false)">Düzenlemeyi Kapat ✖</span>
+  </header>
+
+  <div class="admin-bar">
+    <button class="btn-sync" onclick="importFromPhone(true)">🔄 TELEFON REHBERİNİ ÇEK</button>
+  </div>
+
+  <input type="file" id="change-photo-input" accept="image/*" style="display:none;" onchange="applyChangedPhoto(event)">
+  <div class="contact-list" id="list"></div>
+  <button class="fab-add" id="add-btn" onclick="openAddModal()">+</button>
+
+  <div class="overlay" id="add-modal">
+    <h2 style="font-size:28px; margin-bottom:20px; color:#1A73E8;">Yeni Kişi Ekle</h2>
+    <div class="form-group">
+      <label class="file-label" for="photo-input">📷 GALERİDEN FOTOĞRAF SEÇ</label>
+      <input type="file" id="photo-input" accept="image/*" style="display:none;" onchange="previewPhoto(event)">
+      <img id="add-preview" style="width:100%; height:220px; object-fit:cover; border-radius:16px; margin-top:15px; display:none; border:3px solid #1A73E8;">
+    </div>
+    <div class="form-group"><label>İsim:</label><input type="text" id="name-input" placeholder="Örn: Oğlum"></div>
+    <div class="form-group"><label>Telefon Numarası:</label><input type="tel" id="phone-input" placeholder="Örn: 05551234567"></div>
+    <button class="btn btn-call" onclick="saveContact()">✔ KAYDET</button>
+    <button class="btn btn-back" onclick="closeOverlays()">İPTAL</button>
+  </div>
+
+<script>
+  let contacts = JSON.parse(localStorage.getItem("bigContacts")) || [];
+  let tempPhoto = "", pressTimer, editingIndex = -1;
+
+  const headerBar = document.getElementById("header-bar");
+  headerBar.addEventListener("touchstart", () => { pressTimer = setTimeout(() => toggleEditMode(true), 2500); });
+  headerBar.addEventListener("touchend", () => clearTimeout(pressTimer));
+
+  function toggleEditMode(enable) {
+    document.body.classList.toggle("edit-mode", enable);
+    document.getElementById("admin-badge").style.display = enable ? "inline-block" : "none";
+  }
+
+  function importFromPhone(manual = false) {
+    if (!window.AndroidApp) return;
+    const raw = window.AndroidApp.getPhoneContacts();
+    if (raw === "PERMISSION_DENIED") {
+      if (manual) alert("Lütfen uygulama ayarlarından Kişiler (Rehber) iznini açın.");
+      return;
+    }
+    try {
+      const phoneList = JSON.parse(raw);
+      if (phoneList.length > 0) {
+        const existingPhones = new Set(contacts.map(c => c.phone));
+        phoneList.forEach(p => {
+          if (!existingPhones.has(p.phone)) {
+            contacts.push(p);
+          }
+        });
+        localStorage.setItem("bigContacts", JSON.stringify(contacts));
+        render();
+        if (manual) alert("Rehberdeki kişiler aktarıldı!");
+      }
+    } catch (e) {}
+  }
+
+  function render() {
+    const list = document.getElementById("list");
+    list.innerHTML = "";
+    if (contacts.length === 0) {
+      list.innerHTML = `<div style="text-align:center; padding:40px 20px;">
+        <p style="font-size:24px; color:#555; margin-bottom:20px;">Rehberdeki kişiler yükleniyor...</p>
+        <button class="btn btn-call" onclick="importFromPhone(true)">🔄 KİŞİLERİ ŞİMDİ ÇEK</button>
+      </div>`;
+      return;
+    }
+    contacts.forEach((c, index) => {
+      const card = document.createElement("div");
+      card.className = "contact-card";
+      const fallbackImg = `data:image/svg+xml;utf8,<svg xmlns="http://w3.org" width="400" height="320"><rect width="400" height="320" fill="%23E8F0FE"/><text x="50%" y="55%" font-size="120" font-family="Arial" font-weight="bold" text-anchor="middle" fill="%231A73E8">${c.name[0].toUpperCase()}</text></svg>`;
+      card.innerHTML = `
+        <img src="${c.photo || fallbackImg}">
+        <div class="card-body">
+          <div class="contact-name">${c.name}</div>
+          <button class="btn-direct-call" onclick="directCall('${c.phone}')">📞 ARA</button>
+          <div class="edit-actions">
+            <button class="btn-photo-change" onclick="triggerPhotoChange(${index})">📷 FOTOĞRAFI DEĞİŞTİR</button>
+            <button class="btn-del-hidden" onclick="deleteContact(${index})">🗑 BU KİŞİYİ SİL</button>
+          </div>
+        </div>`;
+      list.appendChild(card);
+    });
+  }
+
+  function triggerPhotoChange(index) {
+    editingIndex = index;
+    document.getElementById("change-photo-input").click();
+  }
+
+  function applyChangedPhoto(event) {
+    const file = event.target.files[0];
+    if (!file || editingIndex === -1) return;
+    compressImage(file, (base64) => {
+      contacts[editingIndex].photo = base64;
+      localStorage.setItem("bigContacts", JSON.stringify(contacts));
+      editingIndex = -1;
+      render();
+    });
+  }
+
+  function directCall(phone) {
+    const cleanPhone = phone.replace(/\s+/g, '');
+    if (window.AndroidApp) window.AndroidApp.callDirect(cleanPhone);
+  }
+
+  function deleteContact(index) {
+    if (confirm(contacts[index].name + " silinsin mi?")) {
+      contacts.splice(index, 1);
+      localStorage.setItem("bigContacts", JSON.stringify(contacts));
+      render();
+    }
+  }
+
+  function openAddModal() {
+    tempPhoto = "";
+    document.getElementById("name-input").value = "";
+    document.getElementById("phone-input").value = "";
+    document.getElementById("add-preview").style.display = "none";
+    document.getElementById("add-modal").style.display = "flex";
+  }
+
+  function closeOverlays() { document.getElementById("add-modal").style.display = "none"; }
+
+  function compressImage(file, callback) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement("canvas");
+        const maxSize = 800;
+        let w = img.width, h = img.height;
+        if (w > h && w > maxSize) { h *= maxSize / w; w = maxSize; }
+        else if (h > maxSize) { w *= maxSize / h; h = maxSize; }
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        callback(canvas.toDataURL("image/jpeg", 0.85));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function previewPhoto(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    compressImage(file, (base64) => {
+      tempPhoto = base64;
+      const prev = document.getElementById("add-preview");
