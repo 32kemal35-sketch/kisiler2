@@ -9,12 +9,11 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - name: Build
+      - name: Generate Gradle Wrapper & Build
         run: |
-          gradle wrapper --gradle-version 8.2
+          gradle wrapper --gradle-version 8.4
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: Kisiler-Omurluk-APK
