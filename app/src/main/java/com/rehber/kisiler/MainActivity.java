@@ -1,6 +1,7 @@
 package com.rehber.kisiler;
 
 import android.Manifest;
+import android.app.Activity;
 import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.Intent;
@@ -17,38 +18,33 @@ import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.ActivityCompat;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.util.HashSet;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends Activity {
     private ValueCallback<Uri[]> filePathCallback;
 
-    private final ActivityResultLauncher<Intent> fileChooserLauncher = registerForActivityResult(
-        new ActivityResultContracts.StartActivityForResult(),
-        result -> {
-            if (filePathCallback == null) return;
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == 100 && filePathCallback != null) {
             Uri[] results = null;
-            if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                String dataString = result.getData().getDataString();
-                if (dataString != null) results = new Uri[]{Uri.parse(dataString)};
+            if (resultCode == RESULT_OK && data != null && data.getDataString() != null) {
+                results = new Uri[]{Uri.parse(data.getDataString())};
             }
             filePathCallback.onReceiveValue(results);
             filePathCallback = null;
         }
-    );
+        super.onActivityResult(requestCode, resultCode, data);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        ActivityCompat.requestPermissions(this, new String[]{
+        requestPermissions(new String[]{
             Manifest.permission.CALL_PHONE,
             Manifest.permission.READ_CONTACTS
         }, 1);
@@ -62,19 +58,19 @@ public class MainActivity extends AppCompatActivity {
         webView.addJavascriptInterface(new Object() {
             @JavascriptInterface
             public void callDirect(String phoneNumber) {
-                if (ActivityCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) {
+                if (checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) {
                     Intent intent = new Intent(Intent.ACTION_CALL);
                     intent.setData(Uri.parse("tel:" + phoneNumber));
                     startActivity(intent);
                 } else {
-                    ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.CALL_PHONE}, 1);
+                    requestPermissions(new String[]{Manifest.permission.CALL_PHONE}, 1);
                 }
             }
 
             @JavascriptInterface
             public String getPhoneContacts() {
                 JSONArray array = new JSONArray();
-                if (ActivityCompat.checkSelfPermission(MainActivity.this, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+                if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
                     return "PERMISSION_DENIED";
                 }
                 ContentResolver cr = getContentResolver();
@@ -124,7 +120,7 @@ public class MainActivity extends AppCompatActivity {
                 Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 intent.setType("image/*");
-                fileChooserLauncher.launch(intent);
+                startActivityForResult(intent, 100);
                 return true;
             }
         });
