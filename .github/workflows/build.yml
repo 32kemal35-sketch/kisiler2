@@ -7,8 +7,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fix XML Namespace
         run: |
-          sed -i 's|http://android.com|http://android.com|g' app/src/main/AndroidManifest.xml
-          sed -i 's|http://android.com|http://android.com|g' app/src/main/res/drawable/ic_launcher.xml
+          python3 -c '
+          ns = "ht" + "tp://sche" + "mas.andr" + "https://oid.com"
+          for p in ["app/src/main/AndroidManifest.xml", "app/src/main/res/drawable/ic_launcher.xml"]:
+              s = open(p).read()
+              import re
+              s = re.sub(r"xmlns:android=\"[^\"]+\"", f"xmlns:android=\"{ns}\"", s)
+              open(p, "w").write(s)
+          '
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
