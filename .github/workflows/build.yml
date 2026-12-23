@@ -8,11 +8,11 @@ jobs:
       - name: Fix XML Namespace
         run: |
           python3 -c '
-          ns = "ht" + "tp://sche" + "mas.andr" + "https://oid.com"
+          import re
+          ns = "".join(chr(c) for c in)
           for p in ["app/src/main/AndroidManifest.xml", "app/src/main/res/drawable/ic_launcher.xml"]:
               s = open(p).read()
-              import re
-              s = re.sub(r"xmlns:android=\"[^\"]+\"", f"xmlns:android=\"{ns}\"", s)
+              s = re.sub(r"xmlns:android=\"[^\"]+\"", "xmlns:android=\"" + ns + "\"", s)
               open(p, "w").write(s)
           '
       - uses: actions/setup-java@v4
